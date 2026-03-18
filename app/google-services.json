@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "922281037502",
+    "project_id": "smsapp-1bbf0",
+    "storage_bucket": "smsapp-1bbf0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:922281037502:android:de61c8bd33b4413d1818ef",
+        "android_client_info": {
+          "package_name": "com.example.smsapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkI4SVZuPVzQmon7dU2ffgiySsbWnc3bo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
