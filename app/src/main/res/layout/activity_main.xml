@@ -4,44 +4,109 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/colorBackground">
 
     <!-- ── Toolbar ─────────────────────────────────────────────────────── -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorPrimary"
+        android:background="@color/colorToolbar"
         app:title="Messages"
         app:titleTextColor="@android:color/white" />
 
-    <!-- ── Input row: manually enter a number and open its chat ────────── -->
-    <LinearLayout
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:padding="8dp"
-        android:background="#F5F5F5"
+    <!-- ── New message input card ───────────────────────────────────────── -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="3dp"
+        app:strokeWidth="0dp">
 
-        <EditText
-            android:id="@+id/etNumber"
-            android:hint="Enter phone number"
-            android:inputType="phone"
-            android:imeOptions="actionGo"
-            android:singleLine="true"
-            android:layout_weight="1"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp" />
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="14dp">
 
-        <Button
-            android:id="@+id/btnOpenChat"
-            android:text="Open"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content" />
+            <TextView
+                android:text="NEW CONVERSATION"
+                android:textSize="10sp"
+                android:textColor="@color/colorSectionHeader"
+                android:textStyle="bold"
+                android:letterSpacing="0.12"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp" />
 
-    </LinearLayout>
+            <!-- Number input row -->
+            <LinearLayout
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/bg_number_input"
+                android:paddingStart="12dp"
+                android:paddingEnd="6dp">
+
+                <!-- Phone icon -->
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_phone_dial"
+                    android:tint="@color/colorPrimary"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="Phone" />
+
+                <!-- Number EditText -->
+                <EditText
+                    android:id="@+id/etNumber"
+                    android:hint="Enter phone number"
+                    android:inputType="phone"
+                    android:imeOptions="actionGo"
+                    android:singleLine="true"
+                    android:background="@null"
+                    android:textSize="16sp"
+                    android:textColor="#212121"
+                    android:textColorHint="#AAAAAA"
+                    android:layout_weight="1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content" />
+
+                <!-- Contacts picker button -->
+                <ImageButton
+                    android:id="@+id/btnPickContact"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_person"
+                    android:tint="@color/colorPrimary"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="8dp"
+                    android:contentDescription="Pick from contacts" />
+
+                <!-- Open chat button -->
+                <Button
+                    android:id="@+id/btnOpenChat"
+                    android:text="Open"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:backgroundTint="@color/colorAccent"
+                    android:textColor="@android:color/white"
+                    android:layout_marginStart="4dp"
+                    style="@style/Widget.Material3.Button" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- ── Delete bar — only visible during multi-select ───────────────── -->
     <LinearLayout
@@ -82,6 +147,20 @@
             android:layout_height="wrap_content" />
 
     </LinearLayout>
+
+    <!-- ── Section header ──────────────────────────────────────────────── -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="CONVERSATIONS"
+        android:textSize="11sp"
+        android:textColor="@color/colorSectionHeader"
+        android:textStyle="bold"
+        android:letterSpacing="0.1"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp" />
 
     <!-- ── Divider ──────────────────────────────────────────────────────── -->
     <View

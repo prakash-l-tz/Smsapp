@@ -4,15 +4,18 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.provider.Telephony
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -32,6 +35,7 @@ import kotlinx.coroutines.withContext
  *
  *  • See all existing SMS conversations from the device automatically.
  *  • Type any phone number and tap "Open" to open (or start) that chat.
+ *  • Tap the contacts icon to pick a number from saved contacts.
  *  • Tap a conversation row to open it.
  *  • Long-press → multi-select mode → tick rows → Delete or Cancel.
  *  • Back button exits multi-select before closing the activity.
@@ -41,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var toolbar:          MaterialToolbar
     private lateinit var etPhone:          EditText
     private lateinit var btnOpenChat:      Button
+    private lateinit var btnPickContact:   ImageButton
     private lateinit var deleteBar:        LinearLayout
     private lateinit var tvSelectedCount:  TextView
     private lateinit var btnCancelSelect:  Button
@@ -50,6 +55,44 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter:          ConversationAdapter
     private lateinit var dao:              ChatDao
 
+    // ── Contact picker launcher ───────────────────────────────────────────────
+
+    private val contactPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            result.data?.data?.let { uri ->
+                contentResolver.query(
+                    uri,
+                    arrayOf(
+                        ContactsContract.CommonDataKinds.Phone.NUMBER,
+                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+                    ),
+                    null, null, null
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val rawNumber = cursor.getString(0) ?: return@use
+                        // Strip non-digit characters and keep the number clean
+                        val cleaned = rawNumber.filter { it.isDigit() || it == '+' }
+                        etPhone.setText(cleaned)
+                        etPhone.setSelection(cleaned.length)
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Permission launcher for READ_CONTACTS ─────────────────────────────────
+
+    private val requestContactsPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchContactPicker()
+        else Toast.makeText(this, "Contact permission denied", Toast.LENGTH_SHORT).show()
+    }
+
+    // ── Lifecycle ─────────────────────────────────────────────────────────────
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -57,6 +100,7 @@ class MainActivity : AppCompatActivity() {
         toolbar         = findViewById(R.id.toolbar)
         etPhone         = findViewById(R.id.etNumber)
         btnOpenChat     = findViewById(R.id.btnOpenChat)
+        btnPickContact  = findViewById(R.id.btnPickContact)
         deleteBar       = findViewById(R.id.deleteBar)
         tvSelectedCount = findViewById(R.id.tvSelectedCount)
         btnCancelSelect = findViewById(R.id.btnCancelSelect)
@@ -83,6 +127,9 @@ class MainActivity : AppCompatActivity() {
             if (actionId == EditorInfo.IME_ACTION_GO) { openFromInput(); true } else false
         }
 
+        // Open contact picker when the person icon is tapped
+        btnPickContact.setOnClickListener { pickContact() }
+
         btnCancelSelect.setOnClickListener {
             adapter.clearSelection()
             updateSelectionUi(0)
@@ -104,17 +151,27 @@ class MainActivity : AppCompatActivity() {
         observeConversations()
     }
 
+    // ── Contact picker ────────────────────────────────────────────────────────
+
+    private fun pickContact() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            launchContactPicker()
+        } else {
+            requestContactsPermission.launch(Manifest.permission.READ_CONTACTS)
+        }
+    }
+
+    private fun launchContactPicker() {
+        val intent = Intent(Intent.ACTION_PICK).apply {
+            type = ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE
+        }
+        contactPickerLauncher.launch(intent)
+    }
+
     // ── Observe conversations (Room + device SMS merged) ──────────────────────
 
-    /**
-     * Every time Room changes (new message sent, received, or deleted), we:
-     *  1. Collect the updated Room list.
-     *  2. Read device SMS conversations from the content provider on IO.
-     *  3. Merge the two lists — one row per unique phone number, newest first.
-     *
-     * This means all existing SMS on the phone appear automatically, not just
-     * messages sent/received through this app.
-     */
     private fun observeConversations() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -132,21 +189,14 @@ class MainActivity : AppCompatActivity() {
 
     // ── Read device SMS content provider ──────────────────────────────────────
 
-    /**
-     * Queries the system SMS content provider and returns one [ChatMessage] per
-     * unique (normalized) phone number — the most recent message for each.
-     *
-     * Returns an empty list if READ_SMS permission has not been granted yet.
-     */
     private fun readDeviceConversations(): List<ChatMessage> {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS)
             != PackageManager.PERMISSION_GRANTED
         ) return emptyList()
 
         val result = mutableListOf<ChatMessage>()
-        val seen   = mutableSetOf<String>()   // normalized phone numbers already added
+        val seen   = mutableSetOf<String>()
 
-        // Query all SMS newest-first so the first hit per address IS the latest.
         val cursor = contentResolver.query(
             Telephony.Sms.CONTENT_URI,
             arrayOf(
@@ -187,21 +237,10 @@ class MainActivity : AppCompatActivity() {
 
     // ── Merge Room + device conversations ────────────────────────────────────
 
-    /**
-     * Combines Room and device-SMS conversations into a single list.
-     *
-     * Strategy:
-     *  - Start with the device list (has full history).
-     *  - For any phone number also found in Room, keep whichever entry has the
-     *    more recent timestamp (Room wins for messages just sent through the app
-     *    because they appear in Room before the content provider catches up).
-     *  - Sort the final map by timestamp descending.
-     */
     private fun mergeConversations(
         room:   List<ChatMessage>,
         device: List<ChatMessage>
     ): List<ChatMessage> {
-        // phone (normalized) → latest ChatMessage
         val map = LinkedHashMap<String, ChatMessage>()
 
         device.forEach { map[it.phoneNumber] = it }

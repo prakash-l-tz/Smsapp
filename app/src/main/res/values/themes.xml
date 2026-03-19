@@ -6,4 +6,12 @@
     </style>
 
     <style name="Theme.Smsapp" parent="Base.Theme.Smsapp" />
+
+    <!-- Splash screen theme: fullscreen, no action bar, green background -->
+    <style name="Theme.Smsapp.Splash" parent="Theme.Smsapp">
+        <item name="android:windowBackground">@color/colorPrimary</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
 </resources>

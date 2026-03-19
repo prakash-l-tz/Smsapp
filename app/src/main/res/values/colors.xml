@@ -2,4 +2,16 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- App brand colors -->
+    <color name="colorPrimary">#075E54</color>
+    <color name="colorPrimaryDark">#054D44</color>
+    <color name="colorAccent">#25D366</color>
+    <color name="colorAccentDark">#1EBE5A</color>
+
+    <!-- UI colors -->
+    <color name="colorToolbar">#075E54</color>
+    <color name="colorInputCard">#FFFFFF</color>
+    <color name="colorSectionHeader">#667781</color>
+    <color name="colorBackground">#F0F2F5</color>
 </resources>
